@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld('ipfsDesktop', {
   countlyActions: [
     'ADD_VIA_DESKTOP',
     'DAEMON_START',
+    'NO_DAEMON_START',
     'DAEMON_STOP',
     'DOWNLOAD_HASH',
     'MOVE_REPOSITORY',

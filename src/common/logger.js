@@ -17,7 +17,7 @@ const { analyticsKeys } = require('../analytics/keys')
 
 /**
  * @typedef {object} AnalyticsTimeReturnValue
- * @property {() => void} end
+ * @property {(options?: AnalyticsTimeOptions) => void} end
  * @property {(str: string) => void} info
  * @property {(err: Error) => void} fail
  */
@@ -79,7 +79,7 @@ module.exports = Object.freeze({
   /**
    *
    * @param {string} msg
-   * @param {AnalyticsTimeOptions & Omit<import('countly-sdk-nodejs').CountlyAddEventOptions, 'key'>} opts
+   * @param {AnalyticsTimeOptions & Omit<import('countly-sdk-nodejs').CountlyAddEventOptions, 'key'>} [opts]
    *
    * @returns {AnalyticsTimeReturnValue} AnalyticsTimeReturnValue
    */
@@ -88,10 +88,10 @@ module.exports = Object.freeze({
     logger.info(`${msg} STARTED`)
 
     return {
-      end: () => {
+      end: (options = opts) => {
         const seconds = (performance.now() - start) / 1000
 
-        addAnalyticsEvent({ ...opts, count: 1, dur: seconds })
+        if (options) addAnalyticsEvent({ ...options, count: 1, dur: seconds })
 
         logger.info(`${msg} FINISHED ${seconds}s`)
       },
