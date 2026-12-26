@@ -12,7 +12,8 @@ function deferred () {
   return { promise, resolve: release }
 }
 
-function setup () {
+function setup (subprocess = {}) {
+  const events = []
   const noop = () => {}
   const ipcMain = new EventEmitter()
   const starts = []
@@ -33,6 +34,7 @@ function setup () {
         id: `peer-${starts.length}`,
         ipfsd: {
           path: '/repo',
+          subprocess,
           stop: async () => {
             const stopGate = deferred()
             stops.push(stopGate)
@@ -51,7 +53,10 @@ function setup () {
     '../dialogs': { ipfsNotRunningDialog: async () => {} },
     '../common/store': { get: () => ({ path: '/repo', flags: [] }), safeSet: noop },
     '../common/logger': {
-      start: () => ({ end: noop, fail: noop }),
+      start: (msg, opts) => ({
+        end: (options = opts) => events.push(options?.withAnalytics),
+        fail: noop
+      }),
       info: noop,
       error: noop
     },
@@ -59,12 +64,24 @@ function setup () {
     '../context': () => ({ setProp: noop })
   })
 
-  return { setupDaemon, ipcMain, starts, stops, peak: () => peak }
+  return { setupDaemon, ipcMain, starts, stops, events, peak: () => peak }
 }
 
 const settle = () => new Promise(resolve => setImmediate(resolve))
 
 test.describe('Daemon transitions', () => {
+  for (const [subprocess, event] of [[{}, 'DAEMON_START'], [null, 'NO_DAEMON_START']]) {
+    test(`reports only ${event} after a successful connection`, async () => {
+      const { setupDaemon, starts, events } = setup(subprocess)
+      const ready = setupDaemon()
+      await settle()
+      expect(events).toEqual([])
+      starts[0].resolve()
+      await ready
+      expect(events).toEqual([event])
+    })
+  }
+
   test('a config change mid-start does not launch a second daemon', async () => {
     const { setupDaemon, ipcMain, starts, stops, peak } = setup()
 

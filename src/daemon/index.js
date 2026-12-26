@@ -54,7 +54,7 @@ async function setupDaemon () {
       return
     }
 
-    const log = logger.start('[ipfsd] start daemon', { withAnalytics: analyticsKeys.DAEMON_START })
+    const log = logger.start('[ipfsd] start daemon')
     const config = store.get('ipfsConfig')
     updateStatus(STATUS.STARTING_STARTED)
 
@@ -79,7 +79,10 @@ async function setupDaemon () {
       store.safeSet('ipfsConfig', config)
     }
 
-    log.end()
+    // ipfsd-ctl leaves subprocess null when it connects to an existing API.
+    log.end({
+      withAnalytics: ipfsd?.subprocess === null ? analyticsKeys.NO_DAEMON_START : analyticsKeys.DAEMON_START
+    })
     updateStatus(STATUS.STARTING_FINISHED, res.id)
   }
 
